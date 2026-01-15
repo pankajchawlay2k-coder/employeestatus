@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reset Password</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; background:linear-gradient(135deg,#667eea 0%, #764ba2 100%); }
+    .box { background:#fff; padding:30px; border-radius:12px; width:320px; box-shadow:0 10px 30px rgba(0,0,0,0.1); }
+    input, button { width:100%; padding:12px; margin-top:10px; border-radius:8px; border:1px solid #ddd; }
+    button { background:#4a6cf7; color:#fff; border:none; cursor:pointer; }
+    .msg { margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Reset password</h2>
+    <p id="hint">Enter a new password</p>
+    <input type="password" id="new-password" placeholder="New password" />
+    <input type="password" id="new-password-confirm" placeholder="Confirm new password" />
+    <button id="reset-btn">Update password</button>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <script>
+    function qs(name) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name);
+    }
+    const token = qs('token');
+    const btn = document.getElementById('reset-btn');
+    const msgEl = document.getElementById('msg');
+
+    if (!token) {
+      document.getElementById('hint').textContent = 'Invalid reset link.';
+      btn.disabled = true;
+    }
+
+    btn.addEventListener('click', async () => {
+      const p1 = document.getElementById('new-password').value;
+      const p2 = document.getElementById('new-password-confirm').value;
+      if (!p1 || p1.length < 6) return (msgEl.textContent = 'Password must be at least 6 characters');
+      if (p1 !== p2) return (msgEl.textContent = 'Passwords do not match');
+
+      try {
+        const res = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password: p1 }) });
+        const body = await res.json();
+        if (res.ok) {
+          msgEl.style.color = 'green';
+          msgEl.textContent = body.message || 'Password updated';
+          setTimeout(() => window.location.href = '/index.html', 1500);
+        } else {
+          msgEl.textContent = body.message || 'Failed to reset password';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Network error';
+      }
+    });
+  </script>
+</body>
+</html>

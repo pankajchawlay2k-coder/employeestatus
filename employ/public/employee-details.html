@@ -1,0 +1,458 @@
+e nod<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Details - Employee Monitoring System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --light-gray: #f3f4f6;
+            --white: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f9fafb;
+            color: var(--dark);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .close-btn:hover {
+            opacity: 0.8;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .user-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .detail-label {
+            font-size: 0.875rem;
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--light-gray);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-bottom: 2rem;
+        }
+
+        .activity-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .session-item {
+            border: 1px solid var(--light-gray);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+
+        .session-header {
+            padding: 1rem;
+            background: var(--light-gray);
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .session-header:hover {
+            background: #e5e7eb;
+        }
+
+        .session-body {
+            padding: 1rem;
+            display: none;
+        }
+
+        .session-body.active {
+            display: block;
+        }
+
+        .pings-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pings-table th, .pings-table td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+        }
+
+        .error {
+            text-align: center;
+            padding: 2rem;
+            color: var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .user-details {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-user"></i> Employee Details</h1>
+            <button class="close-btn" onclick="window.close()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="content">
+            <div id="employee-content">
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading employee details...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+
+        async function loadEmployeeDetails() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const userId = urlParams.get('userId');
+
+            if (!userId) {
+                document.getElementById('employee-content').innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        No employee ID provided.
+                    </div>
+                `;
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                document.getElementById('employee-content').innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Authentication required. Please log in as admin.
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                // Fetch user details
+                const userRes = await fetch(`/api/admin/users/${userId}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!userRes.ok) {
+                    throw new Error('Failed to load user details');
+                }
+
+                const userData = await userRes.json();
+                const user = userData.user;
+
+                // Fetch user summary for stats
+                const summaryRes = await fetch('/api/admin/users/summary', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                let summary = {};
+                if (summaryRes.ok) {
+                    const summaries = await summaryRes.json();
+                    summary = summaries.find(s => s.userId === userId) || {};
+                }
+
+                // Fetch activity sessions
+                const activityRes = await fetch(`/api/admin/activity/${userId}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                let sessions = [];
+                if (activityRes.ok) {
+                    sessions = await activityRes.json();
+                }
+
+                // Render employee details
+                renderEmployeeDetails(user, summary, sessions);
+
+                // Render chart
+                renderChart(userId);
+
+            } catch (error) {
+                console.error('Error loading employee details:', error);
+                document.getElementById('employee-content').innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Failed to load employee details. Please try again.
+                    </div>
+                `;
+            }
+        }
+
+        function renderEmployeeDetails(user, summary, sessions) {
+            const html = `
+                <div class="user-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Name</span>
+                        <span class="detail-value">${user.name || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Department</span>
+                        <span class="detail-value">${user.department || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Role</span>
+                        <span class="detail-value">${user.position || user.role || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Email</span>
+                        <span class="detail-value">${user.email || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Age</span>
+                        <span class="detail-value">${user.age || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-value">${user.currentStatus || 'Offline'}</span>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${formatSeconds(summary.activeSeconds || 0)}</div>
+                        <div class="stat-label">Active Time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${summary.focus || 0}%</div>
+                        <div class="stat-label">Focus Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${summary.breaks || 0}</div>
+                        <div class="stat-label">Breaks</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${sessions.length}</div>
+                        <div class="stat-label">Sessions</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="activity-chart"></canvas>
+                </div>
+
+                <h3 style="margin-bottom: 1rem;">Activity Sessions</h3>
+                <div class="activity-list">
+                    ${sessions.map(session => `
+                        <div class="session-item">
+                            <div class="session-header" onclick="toggleSession(this)">
+                                Session ${session._id} — ${new Date(session.startTime).toLocaleString()} ${session.endTime ? ' to ' + new Date(session.endTime).toLocaleString() : '(ongoing)'} — Active seconds: ${session.totalActiveSeconds || 0}
+                            </div>
+                            <div class="session-body">
+                                <table class="pings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Active</th>
+                                            <th>Face Detected</th>
+                                            <th>App Name</th>
+                                            <th>Website</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${(session.activityPings || []).map(ping => `
+                                            <tr>
+                                                <td>${new Date(ping.timestamp).toLocaleString()}</td>
+                                                <td>${ping.isActive ? 'Yes' : 'No'}</td>
+                                                <td>${ping.isFaceDetected ? 'Yes' : 'No'}</td>
+                                                <td>${ping.appName || '-'}</td>
+                                                <td>${ping.website || '-'}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.getElementById('employee-content').innerHTML = html;
+        }
+
+        async function renderChart(userId) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/activity/${userId}/summary`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!res.ok) return;
+
+                const data = await res.json();
+                const ctx = document.getElementById('activity-chart');
+
+                if (chart) chart.destroy();
+
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels || [],
+                        datasets: [{
+                            label: 'Active Minutes',
+                            data: data.activeMinutes || [],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16,185,129,0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + ' min';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error rendering chart:', error);
+            }
+        }
+
+        function toggleSession(header) {
+            const body = header.nextElementSibling;
+            body.classList.toggle('active');
+        }
+
+        function formatSeconds(seconds) {
+            if (!seconds) return '0s';
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) return `${hours}h ${minutes}m`;
+            if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+            return `${seconds}s`;
+        }
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', loadEmployeeDetails);
+    </script>
+</body>
+</html>

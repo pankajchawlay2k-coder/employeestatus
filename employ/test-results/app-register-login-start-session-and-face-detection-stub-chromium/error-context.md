@@ -1,0 +1,76 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: 
+        - generic [ref=e6]: Employee Dashboard
+      - generic [ref=e7]:
+        - generic [ref=e10]: Active
+        - generic [ref=e11] [cursor=pointer]:
+          - generic [ref=e12]: EB
+          - generic [ref=e13]: E2E Browser
+        - button " Logout" [ref=e14] [cursor=pointer]:
+          - generic [ref=e15]: 
+          - text: Logout
+  - generic [ref=e16]:
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - heading "Welcome back, E2E Browser!" [level=1] [ref=e19]
+        - paragraph [ref=e20]: Here's an overview of your performance today.
+      - generic [ref=e21]: 19:42:38
+    - generic [ref=e22]:
+      - generic [ref=e23]:
+        - generic [ref=e24]:
+          - generic [ref=e25]: Active Time
+          - generic [ref=e27]: 
+        - generic [ref=e28]: 0h 0m
+        - generic [ref=e29]:
+          - generic [ref=e30]: 
+          - generic [ref=e31]: Tracking started
+      - generic [ref=e32]:
+        - generic [ref=e33]:
+          - generic [ref=e34]: Focus Score
+          - generic [ref=e36]: 
+        - generic [ref=e37]: 0%
+        - generic [ref=e38]:
+          - generic [ref=e39]: 
+          - generic [ref=e40]: Needs improvement
+      - generic [ref=e41]:
+        - generic [ref=e42]:
+          - generic [ref=e43]: Breaks Taken
+          - generic [ref=e45]: 
+        - generic [ref=e46]: "0"
+        - generic [ref=e47]:
+          - generic [ref=e48]: 
+          - generic [ref=e49]: No breaks yet
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]: Tasks Completed
+          - generic [ref=e54]: 
+        - generic [ref=e55]: 0/0
+        - generic [ref=e56]:
+          - generic [ref=e57]: 
+          - generic [ref=e58]: Add tasks below
+    - generic [ref=e60]:
+      - heading "Today's Tasks" [level=2] [ref=e61]
+      - button "+ Add Task" [ref=e62] [cursor=pointer]:
+        - generic [ref=e63]: +
+        - text: Add Task
+    - generic [ref=e65]:
+      - heading "Performance Overview" [level=2] [ref=e66]
+      - generic [ref=e67]:
+        - button "Today" [ref=e68] [cursor=pointer]
+        - button "Week" [ref=e69] [cursor=pointer]
+        - button "Month" [ref=e70] [cursor=pointer]
+    - generic [ref=e73]:
+      - heading "Recent Activity" [level=2] [ref=e75]
+      - generic [ref=e77]:
+        - generic [ref=e79]: 
+        - generic [ref=e80]:
+          - generic [ref=e81]: Session started
+          - generic [ref=e82]: 7:42:38 PM
+  - generic [ref=e85]: Initializing...
+```

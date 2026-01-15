@@ -1,0 +1,17 @@
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; padding: 1rem; background: #f5f7fb; color: #0b2135; }
+.container { max-width: 900px; margin: 0 auto; background: #fff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 6px 18px rgba(23,34,56,0.06); }
+h1 { margin-top: 0; }
+.auth { display: flex; gap: 1rem; }
+.auth form { flex: 1; padding: 1rem; border: 1px solid #e6eef6; border-radius: 6px; }
+input, button { display:block; width:100%; padding:0.6rem; margin:0.4rem 0; }
+small { color: #6b7a89; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.6rem; border-bottom: 1px solid #eef4fb; }
+.status-active { color: #07884a; }
+.status-idle { color: #d98212; }
+.status-away { color: #c53030; }
+.status-offline { color: #718096; }
+.filters { display:flex; gap:0.6rem; align-items:center; margin:0.6rem 0; }
+.pagination-controls { display:flex; gap:0.6rem; align-items:center; margin-top:1rem; }
+#employee-chart { max-width: 100%; height: auto; }

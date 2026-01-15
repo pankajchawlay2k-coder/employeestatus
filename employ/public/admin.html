@@ -1,0 +1,3368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Employee Monitoring System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --light-gray: #f3f4f6;
+            --white: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f9fafb;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        /* Header Styles */
+        header {
+            background: var(--white);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo i {
+            font-size: 1.8rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .notification-btn {
+            position: relative;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--gray);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .notification-btn:hover {
+            color: var(--primary);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            background: var(--light-gray);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .user-profile:hover {
+            background: #e5e7eb;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        /* Main Layout */
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+            animation: slideRight 0.5s ease-out;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            margin-top: 1.5rem;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            color: var(--gray);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background: var(--light-gray);
+            color: var(--primary);
+        }
+
+        .sidebar-menu i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .main-content {
+            flex: 1;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        /* Dashboard Cards */
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            color: var(--gray);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .card-icon.primary {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+        }
+
+        .card-icon.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+
+        .card-icon.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .card-icon.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-change {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .card-change.positive {
+            color: var(--secondary);
+        }
+
+        .card-change.negative {
+            color: var(--danger);
+        }
+
+        /* Table Styles */
+        .table-container {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .table-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding: 0.5rem 1rem 0.5rem 2.5rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            width: 250px;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--light-gray);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+            color: var(--gray);
+            background: var(--light-gray);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--light-gray);
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        tbody td {
+            padding: 1rem 1.5rem;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+
+        .status-idle {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .status-offline {
+            background: rgba(107, 114, 128, 0.1);
+            color: var(--gray);
+        }
+
+        .status-away {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--light-gray);
+        }
+
+        .pagination-info {
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--light-gray);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--gray);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--dark);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .user-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .detail-label {
+            font-size: 0.875rem;
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--light-gray);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-bottom: 2rem;
+        }
+
+        .activity-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .session-item {
+            border: 1px solid var(--light-gray);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+
+        .session-header {
+            padding: 1rem;
+            background: var(--light-gray);
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .session-header:hover {
+            background: #e5e7eb;
+        }
+
+        .session-body {
+            padding: 1rem;
+            display: none;
+        }
+
+        .session-body.active {
+            display: block;
+        }
+
+        .pings-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pings-table th, .pings-table td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        /* Activity Feed */
+        .activity-feed {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .activity-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .activity-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--light-gray);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1rem;
+        }
+
+        .activity-icon.online {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+
+        .activity-icon.idle {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .activity-icon.away {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-user {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-desc {
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .activity-time {
+            color: var(--gray);
+            font-size: 0.875rem;
+            margin-left: auto;
+        }
+
+        /* Export Section */
+        .export-section {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .export-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .export-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .export-form {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--gray);
+        }
+
+        .form-input {
+            padding: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideRight {
+            from {
+                transform: translateX(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                position: static;
+            }
+
+            .user-details {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .search-box input {
+                width: 100%;
+            }
+
+            .pagination {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .export-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid var(--light-gray);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transform: translateX(400px);
+            transition: transform 0.3s;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+        .toast.success .toast-icon {
+            color: var(--secondary);
+        }
+
+        .toast.error .toast-icon {
+            color: var(--danger);
+        }
+
+        .toast.warning .toast-icon {
+            color: var(--warning);
+        }
+
+        .toast-message {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .toast-text {
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+
+        /* Employees Analytics Grid */
+        .employees-analytics {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .employees-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .employee-card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid var(--light-gray);
+        }
+
+        .employee-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .employee-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .employee-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .employee-info h3 {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .employee-info p {
+            margin: 0.25rem 0 0 0;
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .employee-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .employee-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <span>Admin Dashboard</span>
+            </div>
+            <div class="header-actions">
+                <button class="notification-btn">
+                    <i class="fas fa-bell"></i>
+                    <span class="notification-badge">3</span>
+                </button>
+                <div class="user-profile">
+                    <div class="user-avatar">A</div>
+                    <span>Admin</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <aside class="sidebar">
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="#"><i class="fas fa-users"></i> Employees</a></li>
+                <li><a href="#"><i class="fas fa-chart-bar"></i> Analytics</a></li>
+                <li><a href="#"><i class="fas fa-calendar-alt"></i> Schedule</a></li>
+                <li><a href="#"><i class="fas fa-file-alt"></i> Reports</a></li>
+                <li><a href="#"><i class="fas fa-cog"></i> Settings</a></li>
+                <li><a href="#"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="dashboard-cards">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Total Employees</div>
+                        <div class="card-icon primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="card-value" id="total-employees">24</div>
+                    <div class="card-change positive">
+                        <i class="fas fa-arrow-up"></i> 12% from last month
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Active Now</div>
+                        <div class="card-icon success">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                    </div>
+                    <div class="card-value" id="active-now">18</div>
+                    <div class="card-change positive">
+                        <i class="fas fa-arrow-up"></i> 5% from yesterday
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Average Focus</div>
+                        <div class="card-icon warning">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                    </div>
+                    <div class="card-value">78%</div>
+                    <div class="card-change negative">
+                        <i class="fas fa-arrow-down"></i> 3% from last week
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Productivity Score</div>
+                        <div class="card-icon danger">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="card-value">82</div>
+                    <div class="card-change positive">
+                        <i class="fas fa-arrow-up"></i> 7% from last week
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Employee Status</h2>
+                    <div class="table-actions">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Search employees...">
+                        </div>
+                        <button class="btn btn-primary" id="refresh-activity">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <table id="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Position</th>
+                            <th>Age</th>
+                            <th>Status</th>
+                            <th>Active Time</th>
+                            <th>Focus</th>
+                            <th>Breaks</th>
+                            <th>Tasks</th>
+                            <th>Performance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                                <tbody>
+                                    <tr id="loading-row">
+                                        <td colspan="12" style="text-align: center; padding: 2rem;">Loading employees...</td>
+                                    </tr>
+                                </tbody>
+                </table>
+                <div class="pagination">
+                    <div class="pagination-info" id="page-info">Page 1 / 1</div>
+                    <div class="pagination-controls">
+                        <button class="page-btn" id="prev-page">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn" id="next-page">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="per-page-selector">
+                        <select id="per-page" class="form-input" style="width: auto;">
+                            <option value="10">10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <div class="export-header">
+                    <h2 class="export-title">Export Data</h2>
+                </div>
+                <div class="export-form">
+                    <div class="form-group">
+                        <label class="form-label" for="export-start">Start Date</label>
+                        <input type="date" id="export-start" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="export-end">End Date</label>
+                        <input type="date" id="export-end" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="selected-user">Selected User</label>
+                        <input type="text" id="selected-user" class="form-input" readonly placeholder="No user selected">
+                    </div>
+                    <button class="btn btn-success" id="export-csv" disabled>
+                        <i class="fas fa-download"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="activity-feed">
+                <div class="activity-header">
+                    <h2 class="activity-title">Recent Activity</h2>
+                    <button class="btn btn-secondary btn-sm" id="refresh-activity-feed">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="activity-list" id="recent-activity-list">
+                    <!-- Activity items will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Employee Details Modal -->
+    <div class="modal" id="employee-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-employee-name">Employee Details</h2>
+                <button class="modal-close" id="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="user-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Name</span>
+                        <span class="detail-value" id="modal-name">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Department</span>
+                        <span class="detail-value" id="modal-department">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Role</span>
+                        <span class="detail-value" id="modal-role">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Email</span>
+                        <span class="detail-value" id="modal-email">-</span>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="modal-active-time">-</div>
+                        <div class="stat-label">Active Time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="modal-focus-score">-</div>
+                        <div class="stat-label">Focus Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="modal-tasks">-</div>
+                        <div class="stat-label">Tasks</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="modal-breaks">-</div>
+                        <div class="stat-label">Breaks</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="modal-chart"></canvas>
+                </div>
+
+                <h3 style="margin-bottom: 1rem;">Activity Sessions</h3>
+                <div class="activity-list" id="user-activity-list">
+                    <!-- Activity sessions will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Employee Modal -->
+    <div class="modal" id="edit-employee-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Edit Employee</h2>
+                <button class="modal-close" id="close-edit-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-employee-form">
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-name">Name *</label>
+                        <input type="text" id="edit-emp-name" class="form-input" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-email">Email *</label>
+                        <input type="email" id="edit-emp-email" class="form-input" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-department">Department</label>
+                        <select id="edit-emp-department" class="form-input">
+                            <option value="">Select Department</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Sales">Sales</option>
+                            <option value="HR">HR</option>
+                            <option value="Finance">Finance</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-position">Position</label>
+                        <input type="text" id="edit-emp-position" class="form-input">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-age">Age</label>
+                        <input type="number" id="edit-emp-age" class="form-input" min="18" max="100">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-status">Status</label>
+                        <select id="edit-emp-status" class="form-input">
+                            <option value="Online">Online</option>
+                            <option value="Idle">Idle</option>
+                            <option value="Away">Away</option>
+                            <option value="Offline">Offline</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="edit-emp-role">Role</label>
+                        <select id="edit-emp-role" class="form-input">
+                            <option value="employee">Employee</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button type="button" class="btn btn-secondary" id="cancel-edit">Cancel</button>
+                        <button type="submit" class="btn btn-success">Update Employee</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Task Modal -->
+    <div class="modal" id="assign-task-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Assign Task</h2>
+                <button class="modal-close" id="close-assign-task-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="assign-task-form">
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label" for="assign-task-description">Task Description *</label>
+                        <textarea id="assign-task-description" class="form-input" required rows="3" placeholder="Enter task description..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button type="button" class="btn btn-secondary" id="cancel-assign-task">Cancel</button>
+                        <button type="submit" class="btn btn-success">Assign Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <div class="toast-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="toast-message">
+            <div class="toast-title">Success</div>
+            <div class="toast-text">Operation completed successfully</div>
+        </div>
+    </div>
+
+    <script>
+        // Include the provided JavaScript code here
+        const socket = io();
+        let usersMap = new Map(); // userId -> row
+        let selectedUserId = null;
+        let chart = null;
+
+        socket.on('connect', () => {
+            console.log('Admin socket connected:', socket.id);
+            const token = localStorage.getItem('token');
+            socket.emit('authenticate', { token });
+            socket.emit('joinAdmin');
+
+            // Load initial data after socket connection
+            setTimeout(() => {
+                loadUsersOnce();
+            }, 500);
+        });
+
+        socket.on('disconnect', () => {
+            console.log('Admin socket disconnected');
+        });
+
+        socket.on('connect_error', (error) => {
+            console.error('Admin socket connection error:', error);
+        });
+
+        // Function to view user analytics
+        function viewUserAnalytics(userId, userName) {
+            // Store user info in localStorage for the analytics page
+            localStorage.setItem('selectedUserId', userId);
+            localStorage.setItem('selectedUserName', userName);
+            // Navigate to user analytics page
+            window.location.href = '/user-analytics.html';
+        }
+
+        socket.on('employee:status', (data) => {
+            // data: { userId, name, status, isActive, isFaceDetected }
+            // Use the status directly from dashboard data
+            upsertUserRow({
+                ...data,
+                status: data.status // Use the status sent from dashboard
+            });
+            // Update the active count from database to ensure it's live
+            loadActiveUsersCount();
+        });
+
+        // show detailed activity pings in the recent activity stream
+        socket.on('employee:activity', (data) => {
+            // data: { userId, name, ping }
+            addRecentActivityItem(data);
+        });
+
+        // when a new user registers, add them to the table/list
+        socket.on('user:created', (data) => {
+            const u = data && data.user;
+            if (!u) return;
+            // Upsert user row in admin table with extra info
+            upsertUserRow({ userId: u.id, name: u.name, status: u.currentStatus || 'Offline', department: u.department, position: u.position });
+            // update stats if present
+            const totalEl = document.getElementById('total-employees');
+            if (totalEl) { totalEl.textContent = parseInt(totalEl.textContent || '0', 10) + 1; }
+        });
+
+        function formatSeconds(s) {
+            if (!s) return '0s';
+            const hours = Math.floor(s / 3600);
+            const minutes = Math.floor((s % 3600) / 60);
+            if (hours > 0) return `${hours}h ${minutes}m`;
+            if (minutes > 0) return `${minutes}m ${s % 60}s`;
+            return `${s}s`;
+        }
+
+        function updateActiveNowCount() {
+            let activeCount = 0;
+            usersMap.forEach(row => {
+                const statusEl = row.querySelector('.status');
+                if (statusEl) {
+                    const status = statusEl.textContent.toLowerCase();
+                    if (status === 'active' || status === 'online') {
+                        activeCount++;
+                    }
+                }
+            });
+            const activeNowEl = document.getElementById('active-now');
+            if (activeNowEl) {
+                activeNowEl.textContent = activeCount;
+            }
+        }
+
+        async function loadUsersSummary() {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/admin/users/summary', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.status !== 200) return;
+            const arr = await res.json();
+            arr.forEach(u => {
+                upsertUserRow({
+                    userId: u.userId,
+                    name: u.name,
+                    department: u.department,
+                    status: u.status, // Use status from API, only active when logged in to dashboard
+                    isActive: ['Online', 'Active'].includes(u.status),
+                    activeTime: formatSeconds(u.activeSeconds),
+                    focusScore: u.focus + '%',
+                    breaks: u.breaks || 0,
+                    tasks: '-',
+                    performance: '-'
+                });
+            });
+        }
+
+        // Periodically refresh the employee list (throttled)
+        let _summaryTimer = null;
+        function startSummaryRefresher() {
+            if (_summaryTimer) return;
+            _summaryTimer = setInterval(() => {
+                // Refresh based on current section
+                if (currentSection === 'Employees') {
+                    loadEmployeesForAdmin();
+                } else {
+                    loadUsers(1);
+                }
+            }, 30000); // refresh every 30s
+        }
+
+        // call refresher after initial load
+        startSummaryRefresher();
+
+        // Also periodically refresh user summary to ensure data is up to date
+        // This helps when socket events might not reach across different instances
+        setInterval(() => {
+            loadUsersSummary();
+            loadActiveUsersCount();
+        }, 10000); // refresh every 10 seconds
+
+        // Refresh data when the page becomes visible again
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                console.log('Admin page became visible, refreshing data...');
+                loadUsersSummary();
+                loadActiveUsersCount();
+                loadUsers(currentPage);
+            }
+        });
+
+        // Also refresh on admin socket activity to keep numbers more live
+        socket.on('employee:status', () => {
+            if (currentSection === 'Employees') {
+                loadEmployeesForAdmin();
+            } else {
+                loadUsers(1);
+            }
+        });
+        socket.on('employee:activity', () => {
+            if (currentSection === 'Employees') {
+                loadEmployeesForAdmin();
+            } else {
+                loadUsers(1);
+            }
+        });
+
+        async function loadTotalEmployees() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/admin/users/total', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const data = await res.json();
+                    document.getElementById('total-employees').textContent = data.total;
+                }
+            } catch (error) {
+                console.error('Error loading total employees:', error);
+            }
+        }
+
+        async function loadActiveUsersCount() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/admin/users/active', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const data = await res.json();
+                    document.getElementById('active-now').textContent = data.activeCount;
+                }
+            } catch (error) {
+                console.error('Error loading active users count:', error);
+            }
+        }
+
+        async function loadUsersOnce() {
+            await loadUsers(1);
+            // load aggregated metrics (today) and recent activity
+            await loadUsersSummary();
+            await loadRecentActivity();
+            await loadTotalEmployees();
+            await loadActiveUsersCount();
+            // notify page-level handler that initial users are loaded
+            if (typeof window.onAdminUsersLoaded === 'function') window.onAdminUsersLoaded();
+        }
+
+        async function loadRecentActivity() {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/admin/activity/recent?limit=100', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.status !== 200) return;
+            const arr = await res.json();
+            const list = document.getElementById('recent-activity-list');
+            list.innerHTML = '';
+            arr.forEach(item => addRecentActivityItem({ userId: item.userId, name: item.name, ping: item.ping }));
+        }
+
+        function addRecentActivityItem({ userId, name, ping }) {
+            const list = document.getElementById('recent-activity-list');
+            if (!list) return;
+            const el = document.createElement('div');
+            el.className = 'activity-item';
+            const time = new Date(ping.timestamp).toLocaleTimeString();
+            const status = ping.isActive ? 'Active' : (ping.isFaceDetected ? 'Idle' : 'Away');
+            const statusClass = ping.isActive ? 'online' : (ping.isFaceDetected ? 'idle' : 'away');
+
+            el.innerHTML = `
+                <div class="activity-icon ${statusClass}">
+                    <i class="fas fa-${ping.isActive ? 'user-check' : (ping.isFaceDetected ? 'user-clock' : 'user-times')}"></i>
+                </div>
+                <div class="activity-content">
+                    <div class="activity-user">${name}</div>
+                    <div class="activity-desc">${status} - session ${ping.sessionId}</div>
+                </div>
+                <div class="activity-time">${time}</div>
+            `;
+
+            list.prepend(el);
+            // trim to 200 items
+            while (list.children.length > 200) list.removeChild(list.lastChild);
+        }
+
+        // Edit Employee Modal
+        async function showEditModal(userId) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const body = await res.json();
+                    const u = body.user;
+                    document.getElementById('edit-emp-name').value = u.name || '';
+                    document.getElementById('edit-emp-email').value = u.email || '';
+                    document.getElementById('edit-emp-department').value = u.department || '';
+                    document.getElementById('edit-emp-position').value = u.position || '';
+                    document.getElementById('edit-emp-age').value = u.age || '';
+                    document.getElementById('edit-emp-status').value = u.currentStatus || 'Offline';
+                    document.getElementById('edit-emp-role').value = u.role || 'employee';
+                    document.getElementById('edit-employee-modal').dataset.userId = userId;
+                    document.getElementById('edit-employee-modal').classList.add('active');
+                } else {
+                    showToast('error', 'Error', 'Failed to load user details');
+                }
+            } catch (e) {
+                console.error('Failed to load user details', e);
+                showToast('error', 'Error', 'An error occurred while loading user details');
+            }
+        }
+
+        // Delete User
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                return;
+            }
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (res.status === 200) {
+                    showToast('success', 'User Deleted', 'The user has been successfully deleted.');
+                    // Refresh the users list based on current section
+                    if (currentSection === 'Employees') {
+                        loadEmployeesForAdmin();
+                    } else {
+                        loadUsers(currentPage);
+                    }
+                } else {
+                    showToast('error', 'Error', 'Failed to delete user');
+                }
+            } catch (e) {
+                console.error('Delete user error:', e);
+                showToast('error', 'Error', 'An error occurred while deleting the user');
+            }
+        }
+
+        function upsertUserRow(user) {
+            const tbody = document.querySelector('#employees-table tbody');
+            let row = usersMap.get(user.userId);
+            const wasActive = row ? row.dataset.wasActive === 'true' : false;
+
+            if (!row) {
+                row = document.createElement('tr');
+                row.dataset.id = user.userId;
+                row.innerHTML = `
+                    <td class="name"></td>
+                    <td class="email"></td>
+                    <td class="department"></td>
+                    <td class="position"></td>
+                    <td class="age"></td>
+                    <td class="status"></td>
+                    <td class="active-time"></td>
+                    <td class="focus"></td>
+                    <td class="breaks"></td>
+                    <td class="tasks"></td>
+                    <td class="performance"></td>
+                            <td class="actions">
+                                <button class="btn btn-primary btn-sm edit-btn">Edit</button>
+                                <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+                            </td>
+                `;
+                tbody.appendChild(row);
+                usersMap.set(user.userId, row);
+            }
+
+            row.querySelector('.name').innerText = user.name || 'Unknown';
+            row.querySelector('.email').innerText = user.email || '-';
+            row.querySelector('.department').innerText = user.department || '';
+            row.querySelector('.position').innerText = user.position || '-';
+            row.querySelector('.age').innerText = user.age || '-';
+
+            const statusEl = row.querySelector('.status');
+
+            // Use status directly from real-time data or summary data
+            let status = user.status || 'Offline';
+            let isNowActive = status.toLowerCase() === 'active' || status.toLowerCase() === 'online';
+
+            statusEl.innerText = status;
+            statusEl.className = 'status';
+
+            // Add appropriate status class
+            const statusLower = status.toLowerCase();
+            if (statusLower === 'active') {
+                statusEl.classList.add('status-online');
+            } else if (statusLower === 'away') {
+                statusEl.classList.add('status-away');
+            } else {
+                statusEl.classList.add('status-offline');
+            }
+
+            // Update active count if status changed
+            if (isNowActive !== wasActive) {
+                const activeNowEl = document.getElementById('active-now');
+                if (activeNowEl) {
+                    let currentCount = parseInt(activeNowEl.textContent) || 0;
+                    if (isNowActive && !wasActive) {
+                        currentCount += 1;
+                    } else if (!isNowActive && wasActive) {
+                        currentCount = Math.max(0, currentCount - 1);
+                    }
+                    activeNowEl.textContent = currentCount;
+                }
+            }
+
+            row.dataset.wasActive = isNowActive;
+
+            // Update active count after status change
+            updateActiveNowCount();
+
+            row.querySelector('.active-time').innerText = user.activeTime || '-';
+            row.querySelector('.focus').innerText = user.focusScore || '-';
+
+            // persist email on the row dataset if available
+            if (user.email) row.dataset.email = user.email;
+
+            // ensure breaks cell exists and update
+            const breaksCell = row.querySelector('.breaks');
+            breaksCell.innerText = (typeof user.breaks !== 'undefined') ? String(user.breaks) : '-';
+
+            const tasksCell = row.querySelector('.tasks');
+            tasksCell.innerHTML = `<button class="btn btn-success btn-sm assign-task-btn">Assign Task</button>`;
+            tasksCell.querySelector('.assign-task-btn').onclick = () => { showAssignTaskModal(user.userId, user.name); };
+
+            row.querySelector('.performance').innerText = user.performance || '-';
+
+            const actions = row.querySelector('.actions');
+            actions.innerHTML = `
+                <button class="btn btn-success btn-sm view-btn">View</button>
+                <button class="btn btn-primary btn-sm edit-btn">Edit</button>
+                <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+            `;
+
+            // Add event listeners to the buttons
+            actions.querySelector('.view-btn').onclick = () => { showUserModal(user.userId, user.name); };
+            actions.querySelector('.edit-btn').onclick = () => { showEditModal(user.userId); };
+            actions.querySelector('.delete-btn').onclick = () => { deleteUser(user.userId); };
+
+            // notify any page-level sync handler (used by admin page to mirror table rows into grid cards)
+            if (typeof window.onAdminUserUpsert === 'function') {
+                try {
+                    window.onAdminUserUpsert({
+                        userId: user.userId,
+                        name: user.name,
+                        department: user.department,
+                        position: user.position,
+                        status: status
+                    });
+                } catch (e) {
+                    console.error('onAdminUserUpsert failed', e);
+                }
+            }
+        }
+
+        let currentPage = 1;
+        let perPage = parseInt(document.getElementById('per-page')?.value || '10', 10);
+        let totalPages = 1;
+
+        async function loadUsers(page = 1) {
+            const token = localStorage.getItem('token');
+            const tbody = document.querySelector('#employees-table tbody');
+            const loadingRow = document.getElementById('loading-row');
+
+            // Show loading state
+            if (loadingRow) loadingRow.style.display = 'table-row';
+
+            try {
+                const res = await fetch(`/api/admin/users?page=${page}&limit=${perPage}`, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const body = await res.json();
+                    let users = [];
+                    if (Array.isArray(body)) {
+                        users = body;
+                        totalPages = 1;
+                        currentPage = 1;
+                    } else {
+                        users = body.users || [];
+                        totalPages = body.totalPages || 1;
+                        currentPage = body.page || 1;
+                    }
+
+                    tbody.innerHTML = ''; // Clear only after successful API response
+                    users.forEach(u => upsertUserRow({
+                        userId: u._id,
+                        name: u.name,
+                        status: u.currentStatus === 'Online' ? 'Active' : u.currentStatus,
+                        department: u.department,
+                        position: u.position,
+                        email: u.email,
+                        age: u.age
+                    }));
+
+                    document.getElementById('page-info').innerText = `Page ${currentPage} / ${totalPages}`;
+
+                    // Update pagination buttons
+                    document.getElementById('prev-page').disabled = currentPage <= 1;
+                    document.getElementById('next-page').disabled = currentPage >= totalPages;
+                } else {
+                    // API call failed - show error message in table
+                    console.error('Failed to load users:', res.status);
+                    tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 2rem; color: #ef4444;">Failed to load employee list. Please try refreshing the page.</td></tr>';
+                    showToast('error', 'Refresh Failed', 'Unable to refresh employee list. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 2rem; color: #ef4444;">Network error. Please check your connection and try again.</td></tr>';
+                showToast('error', 'Network Error', 'Unable to connect to the server. Please try again.');
+            } finally {
+                // Hide loading state
+                if (loadingRow) loadingRow.style.display = 'none';
+            }
+        }
+
+        document.getElementById('prev-page').addEventListener('click', () => { 
+            if (currentPage > 1) loadUsers(currentPage - 1); 
+        });
+        
+        document.getElementById('next-page').addEventListener('click', () => { 
+            if (currentPage < totalPages) loadUsers(currentPage + 1); 
+        });
+
+        document.getElementById('per-page').addEventListener('change', (e) => { 
+            perPage = parseInt(e.target.value, 10); 
+            loadUsers(1); 
+        });
+
+        // Refresh activity feed button
+        document.getElementById('refresh-activity-feed').addEventListener('click', () => {
+            loadRecentActivity();
+            showToast('success', 'Activity Feed Refreshed', 'The latest activity data has been loaded.');
+        });
+
+        // Search functionality
+        const searchInput = document.querySelector('.search-box input');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const rows = document.querySelectorAll('#employees-table tbody tr');
+                rows.forEach(row => {
+                    const name = row.querySelector('.name').textContent.toLowerCase();
+                    const email = row.querySelector('.email').textContent.toLowerCase();
+                    const department = row.querySelector('.department').textContent.toLowerCase();
+                    const position = row.querySelector('.position').textContent.toLowerCase();
+
+                    if (name.includes(searchTerm) || email.includes(searchTerm) || department.includes(searchTerm) || position.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        async function selectUser(userId, name) {
+            selectedUserId = userId;
+            document.getElementById('selected-user').innerText = name;
+            document.getElementById('export-csv').disabled = false;
+            renderUserChart(userId);
+            await loadUserActivity(userId);
+        }
+
+        async function loadUserActivity(userId) {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`/api/admin/activity/${userId}`, { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.status !== 200) {
+                document.getElementById('user-activity-list').innerHTML = '<p>Failed to load activity</p>';
+                return;
+            }
+            const sessions = await res.json();
+            const list = document.getElementById('user-activity-list');
+            list.innerHTML = '';
+
+            // Build chart data of last 7 days if sessions exist
+            const labels = [];
+            const dataPoints = [];
+
+            sessions.forEach(session => {
+                const start = new Date(session.startTime);
+                const end = session.endTime ? new Date(session.endTime) : null;
+                const pings = session.activityPings || [];
+                const activePings = pings.filter(p => p.isActive && p.isFaceDetected).length;
+                const activeSeconds = activePings * 5; // approx conversion
+
+                const sessionEl = document.createElement('div');
+                sessionEl.className = 'session-item';
+                sessionEl.innerHTML = `
+                    <div class="session-header">Session ${session._id} — ${start.toLocaleString()} ${end ? ' to ' + end.toLocaleString() : '(ongoing)'} — Active seconds: ${activeSeconds}</div>
+                    <div class="session-body" style="display:none;">
+                        <table class="pings-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Active</th>
+                                    <th>Face</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                `;
+
+                const tbody = sessionEl.querySelector('tbody');
+                pings.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${new Date(p.timestamp).toLocaleString()}</td>
+                        <td>${p.isActive ? 'Yes' : 'No'}</td>
+                        <td>${p.isFaceDetected ? 'Yes' : 'No'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                sessionEl.querySelector('.session-header').onclick = () => {
+                    const body = sessionEl.querySelector('.session-body');
+                    body.style.display = body.style.display === 'none' ? 'block' : 'none';
+                };
+
+                list.appendChild(sessionEl);
+
+                // aggregate day labels by session start
+                const day = start.toLocaleDateString();
+                const idx = labels.indexOf(day);
+                if (idx === -1) { 
+                    labels.push(day); 
+                    dataPoints.push(Math.round(activeSeconds / 60)); 
+                } else { 
+                    dataPoints[idx] += Math.round(activeSeconds / 60); 
+                }
+            });
+
+            // render chart
+            const ctx = document.getElementById('employee-chart');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, { 
+                type: 'bar', 
+                data: { 
+                    labels, 
+                    datasets: [{ 
+                        label: 'Active Minutes', 
+                        data: dataPoints, 
+                        backgroundColor: '#10b981' 
+                    }] 
+                } 
+            });
+        }
+
+        // wire refresh button using event delegation
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'refresh-activity') {
+                loadUsers(currentPage);
+                showToast('success', 'Employee List Refreshed', 'The latest employee data has been loaded.');
+            }
+        });
+
+        async function renderUserChart(userId) {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`/api/admin/activity/${userId}/summary`, { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.status !== 200) return;
+            const data = await res.json();
+
+            const ctx = document.getElementById('employee-chart');
+            const labels = data.labels;
+            const values = data.activeMinutes;
+
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: { 
+                    labels, 
+                    datasets: [{ 
+                        label: 'Active Minutes', 
+                        data: values, 
+                        backgroundColor: '#3b82f6' 
+                    }] 
+                }
+            });
+        }
+
+        let modalChart = null;
+        async function renderModalChart(userId) {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`/api/admin/activity/${userId}/summary`, { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.status !== 200) return;
+            const data = await res.json();
+
+            const ctx = document.getElementById('modal-chart');
+            const labels = data.labels;
+            const values = data.activeMinutes;
+
+            if (modalChart) modalChart.destroy();
+            modalChart = new Chart(ctx, {
+                type: 'line',
+                data: { 
+                    labels, 
+                    datasets: [{ 
+                        label: 'Active Minutes', 
+                        data: values, 
+                        borderColor: '#10b981', 
+                        backgroundColor: 'rgba(16,185,129,0.1)', 
+                        tension: 0.3 
+                    }] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false 
+                }
+            });
+        }
+
+        async function showUserModal(userId, name) {
+            // set selected and trigger existing load functions
+            selectedUserId = userId;
+            document.getElementById('selected-user').innerText = name;
+            document.getElementById('export-csv').disabled = false;
+
+            // open modal
+            const modal = document.getElementById('employee-modal');
+            modal.classList.add('active');
+
+            // fetch user details
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`/api/admin/users/${userId}`, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const body = await res.json();
+                    const u = body.user;
+                    document.getElementById('modal-employee-name').innerText = u.name || name || 'Employee Details';
+                    document.getElementById('modal-name').innerText = u.name || '-';
+                    document.getElementById('modal-department').innerText = u.department || '-';
+                    document.getElementById('modal-role').innerText = u.position || u.role || '-';
+                    document.getElementById('modal-email').innerText = u.email || '-';
+                } else {
+                    document.getElementById('modal-employee-name').innerText = name || 'Employee Details';
+                }
+            } catch (e) {
+                console.error('Failed to load user details', e);
+                document.getElementById('modal-employee-name').innerText = name || 'Employee Details';
+            }
+
+            // load activity list and modal chart
+            await loadUserActivity(userId);
+            await renderModalChart(userId);
+
+            // populate today's quick stats from users summary
+            try {
+                const token = localStorage.getItem('token');
+                const sres = await fetch('/api/admin/users/summary', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (sres.status === 200) {
+                    const arr = await sres.json();
+                    const found = arr.find(x => String(x.userId) === String(userId));
+                    if (found) {
+                        document.getElementById('modal-active-time').innerText = formatSeconds(found.activeSeconds);
+                        document.getElementById('modal-focus-score').innerText = (found.focus || 0) + '%';
+                        document.getElementById('modal-tasks').innerText = '-';
+                        document.getElementById('modal-breaks').innerText = (found.breaks || 0);
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to fetch users summary for modal', e);
+            }
+        }
+
+        // close modal
+        const closeModalBtn = document.getElementById('close-modal');
+        if (closeModalBtn) closeModalBtn.addEventListener('click', () => {
+            document.getElementById('employee-modal').classList.remove('active');
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('employee-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'employee-modal') {
+                document.getElementById('employee-modal').classList.remove('active');
+            }
+        });
+
+        // Edit Employee Modal
+        async function showEditModal(userId) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const body = await res.json();
+                    const u = body.user;
+                    document.getElementById('edit-emp-name').value = u.name || '';
+                    document.getElementById('edit-emp-email').value = u.email || '';
+                    document.getElementById('edit-emp-department').value = u.department || '';
+                    document.getElementById('edit-emp-position').value = u.position || '';
+                    document.getElementById('edit-emp-age').value = u.age || '';
+                    document.getElementById('edit-emp-status').value = u.currentStatus || 'Offline';
+                    document.getElementById('edit-emp-role').value = u.role || 'employee';
+                    document.getElementById('edit-employee-modal').dataset.userId = userId;
+                    document.getElementById('edit-employee-modal').classList.add('active');
+                } else {
+                    showToast('error', 'Error', 'Failed to load user details');
+                }
+            } catch (e) {
+                console.error('Failed to load user details', e);
+                showToast('error', 'Error', 'An error occurred while loading user details');
+            }
+        }
+
+        // Delete User
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                return;
+            }
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (res.status === 200) {
+                    showToast('success', 'User Deleted', 'The user has been successfully deleted.');
+                    // Remove the row from the table
+                    const row = usersMap.get(userId);
+                    if (row) {
+                        row.remove();
+                        usersMap.delete(userId);
+                    }
+                    // Update total employees count
+                    const totalEl = document.getElementById('total-employees');
+                    if (totalEl) {
+                        const current = parseInt(totalEl.textContent || '0', 10);
+                        totalEl.textContent = Math.max(0, current - 1);
+                    }
+                } else {
+                    showToast('error', 'Error', 'Failed to delete user');
+                }
+            } catch (e) {
+                console.error('Delete user error:', e);
+                showToast('error', 'Error', 'An error occurred while deleting the user');
+            }
+        }
+
+        // Edit Employee Form Submit
+        document.getElementById('edit-employee-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('edit-employee-modal').dataset.userId;
+            const name = document.getElementById('edit-emp-name').value;
+            const email = document.getElementById('edit-emp-email').value;
+            const department = document.getElementById('edit-emp-department').value;
+            const position = document.getElementById('edit-emp-position').value;
+            const age = document.getElementById('edit-emp-age').value;
+            const currentStatus = document.getElementById('edit-emp-status').value;
+            const role = document.getElementById('edit-emp-role').value;
+
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ name, email, department, position, age, currentStatus, role })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('success', 'Employee Updated', 'The employee has been successfully updated.');
+                    document.getElementById('edit-employee-modal').classList.remove('active');
+                    // Refresh the users list based on current section
+                    if (currentSection === 'Employees') {
+                        loadEmployeesForAdmin();
+                    } else {
+                        loadUsers(currentPage);
+                    }
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to update employee');
+                }
+            } catch (error) {
+                console.error('Update employee error:', error);
+                showToast('error', 'Error', 'An error occurred while updating the employee');
+            }
+        });
+
+        // Close Edit Modal
+        document.getElementById('close-edit-modal').addEventListener('click', () => {
+            document.getElementById('edit-employee-modal').classList.remove('active');
+        });
+
+        document.getElementById('cancel-edit').addEventListener('click', () => {
+            document.getElementById('edit-employee-modal').classList.remove('active');
+        });
+
+        // Close Edit Modal when clicking outside
+        document.getElementById('edit-employee-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'edit-employee-modal') {
+                document.getElementById('edit-employee-modal').classList.remove('active');
+            }
+        });
+
+        // Assign Task Modal
+        async function showAssignTaskModal(userId, userName) {
+            document.getElementById('assign-task-modal').dataset.userId = userId;
+            document.getElementById('assign-task-modal').dataset.userName = userName;
+            document.getElementById('assign-task-modal').classList.add('active');
+        }
+
+        // Assign Task Form Submit
+        document.getElementById('assign-task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('assign-task-modal').dataset.userId;
+            const description = document.getElementById('assign-task-description').value;
+
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/dashboard/tasks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ userId, description })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('success', 'Task Assigned', 'The task has been successfully assigned to the employee.');
+                    document.getElementById('assign-task-modal').classList.remove('active');
+                    document.getElementById('assign-task-form').reset();
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to assign task');
+                }
+            } catch (error) {
+                console.error('Assign task error:', error);
+                showToast('error', 'Error', 'An error occurred while assigning the task');
+            }
+        });
+
+        // Close Assign Task Modal
+        document.getElementById('close-assign-task-modal').addEventListener('click', () => {
+            document.getElementById('assign-task-modal').classList.remove('active');
+        });
+
+        document.getElementById('cancel-assign-task').addEventListener('click', () => {
+            document.getElementById('assign-task-modal').classList.remove('active');
+        });
+
+        // Close Assign Task Modal when clicking outside
+        document.getElementById('assign-task-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'assign-task-modal') {
+                document.getElementById('assign-task-modal').classList.remove('active');
+            }
+        });
+
+        async function downloadCSV(userId) {
+            const token = localStorage.getItem('token');
+            const start = document.getElementById('export-start').value;
+            const end = document.getElementById('export-end').value;
+            const params = new URLSearchParams();
+            if (start) params.append('start', start);
+            if (end) params.append('end', end);
+            
+            try {
+                const res = await fetch(`/api/admin/activity/${userId}/export?${params.toString()}`, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status !== 200) {
+                    showToast('error', 'Export Failed', 'Unable to export data. Please try again.');
+                    return;
+                }
+                
+                const text = await res.text();
+                const blob = new Blob([text], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `activity_${userId}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showToast('success', 'Export Successful', 'The data has been exported successfully.');
+            } catch (error) {
+                console.error('Export error:', error);
+                showToast('error', 'Export Failed', 'An error occurred during export.');
+            }
+        }
+
+        // wire export button
+        document.getElementById('export-csv').addEventListener('click', () => {
+            if (selectedUserId) downloadCSV(selectedUserId);
+        });
+
+        // Toast notification function
+        function showToast(type, title, message) {
+            const toast = document.getElementById('toast');
+            const iconEl = toast.querySelector('.toast-icon i');
+            const titleEl = toast.querySelector('.toast-title');
+            const textEl = toast.querySelector('.toast-text');
+            
+            // Set toast type
+            toast.className = 'toast ' + type;
+            
+            // Set icon based on type
+            if (type === 'success') {
+                iconEl.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                iconEl.className = 'fas fa-exclamation-circle';
+            } else if (type === 'warning') {
+                iconEl.className = 'fas fa-exclamation-triangle';
+            }
+            
+            // Set content
+            titleEl.textContent = title;
+            textEl.textContent = message;
+            
+            // Show toast
+            toast.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Simulate some initial data for demonstration
+        function simulateInitialData() {
+            // Add some sample employees
+            const sampleEmployees = [
+                { userId: '1', name: 'John Doe', department: 'Engineering', status: 'Online', activeTime: '4h 32m', focusScore: '85%', breaks: 2, tasks: '8/10', performance: 'Excellent' },
+                { userId: '2', name: 'Jane Smith', department: 'Marketing', status: 'Idle', activeTime: '3h 15m', focusScore: '72%', breaks: 3, tasks: '5/8', performance: 'Good' },
+                { userId: '3', name: 'Robert Johnson', department: 'Sales', status: 'Away', activeTime: '2h 45m', focusScore: '68%', breaks: 4, tasks: '4/7', performance: 'Average' },
+                { userId: '4', name: 'Emily Williams', department: 'HR', status: 'Online', activeTime: '5h 10m', focusScore: '90%', breaks: 1, tasks: '9/10', performance: 'Excellent' },
+                { userId: '5', name: 'Michael Brown', department: 'Finance', status: 'Offline', activeTime: '1h 30m', focusScore: '60%', breaks: 2, tasks: '3/6', performance: 'Below Average' }
+            ];
+            
+            sampleEmployees.forEach(emp => upsertUserRow(emp));
+            
+            // Add some sample activity
+            const sampleActivities = [
+                { userId: '1', name: 'John Doe', ping: { timestamp: new Date(), isActive: true, isFaceDetected: true, sessionId: 'S12345' } },
+                { userId: '2', name: 'Jane Smith', ping: { timestamp: new Date(Date.now() - 60000), isActive: false, isFaceDetected: true, sessionId: 'S12346' } },
+                { userId: '3', name: 'Robert Johnson', ping: { timestamp: new Date(Date.now() - 120000), isActive: false, isFaceDetected: false, sessionId: 'S12347' } },
+                { userId: '4', name: 'Emily Williams', ping: { timestamp: new Date(Date.now() - 180000), isActive: true, isFaceDetected: true, sessionId: 'S12348' } },
+                { userId: '5', name: 'Michael Brown', ping: { timestamp: new Date(Date.now() - 240000), isActive: false, isFaceDetected: false, sessionId: 'S12349' } }
+            ];
+            
+            sampleActivities.forEach(activity => addRecentActivityItem(activity));
+        }
+
+        // Set today's date as default for export form
+        document.getElementById('export-end').valueAsDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - 7);
+        document.getElementById('export-start').valueAsDate = startDate;
+
+        // Sidebar navigation
+        let currentSection = 'Dashboard';
+
+        function switchSection(section) {
+            if (section === currentSection) return;
+            currentSection = section;
+
+            // Update active class
+            document.querySelectorAll('.sidebar-menu a').forEach(a => {
+                a.classList.remove('active');
+                if (a.textContent.trim() === section) a.classList.add('active');
+            });
+
+            const mainContent = document.querySelector('.main-content');
+            mainContent.innerHTML = getSectionContent(section);
+
+    // Load data for specific sections
+    if (section === 'Dashboard') {
+        loadUsersOnce();
+    } else if (section === 'Employees') {
+        loadEmployeesForAdmin();
+        // Set up event listeners for Employees section
+        setupEmployeesSectionListeners();
+    } else if (section === 'Analytics') {
+        loadEmployeesForAnalytics();
+    }
+        }
+
+        function setupEmployeesSectionListeners() {
+            // Add Employee button
+            const addEmployeeBtn = document.getElementById('add-employee');
+            if (addEmployeeBtn) {
+                addEmployeeBtn.addEventListener('click', () => {
+                    document.getElementById('add-employee-modal').classList.add('active');
+                });
+            }
+
+            // Add Employee form
+            const addEmployeeForm = document.getElementById('add-employee-form');
+            if (addEmployeeForm) {
+                addEmployeeForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('emp-name').value;
+                    const email = document.getElementById('emp-email').value;
+                    const password = document.getElementById('emp-password').value;
+                    const department = document.getElementById('emp-department').value;
+                    const position = document.getElementById('emp-position').value;
+                    const age = document.getElementById('emp-age').value;
+
+                    const token = localStorage.getItem('token');
+                    try {
+                        const res = await fetch('/api/auth/register', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer ' + token
+                            },
+                            body: JSON.stringify({ name, email, password, department, position, age })
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            showToast('success', 'Employee Added', 'New employee has been successfully added.');
+                            document.getElementById('add-employee-modal').classList.remove('active');
+                            document.getElementById('add-employee-form').reset();
+                            loadEmployeesForAdmin();
+                        } else {
+                            showToast('error', 'Error', data.message || 'Failed to add employee');
+                        }
+                    } catch (error) {
+                        console.error('Add employee error:', error);
+                        showToast('error', 'Error', 'An error occurred while adding the employee');
+                    }
+                });
+            }
+
+            // Modal close buttons
+            const closeAddModal = document.getElementById('close-add-modal');
+            const cancelAdd = document.getElementById('cancel-add');
+            const addEmployeeModal = document.getElementById('add-employee-modal');
+
+            if (closeAddModal) {
+                closeAddModal.addEventListener('click', () => {
+                    addEmployeeModal.classList.remove('active');
+                });
+            }
+            if (cancelAdd) {
+                cancelAdd.addEventListener('click', () => {
+                    addEmployeeModal.classList.remove('active');
+                });
+            }
+            if (addEmployeeModal) {
+                addEmployeeModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'add-employee-modal') {
+                        addEmployeeModal.classList.remove('active');
+                    }
+                });
+            }
+        }
+
+        function getSectionContent(section) {
+            switch (section) {
+                case 'Dashboard':
+                    return `
+                        <div class="dashboard-cards">
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Total Employees</div>
+                                    <div class="card-icon primary">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value" id="total-employees">24</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 12% from last month
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Active Now</div>
+                                    <div class="card-icon success">
+                                        <i class="fas fa-user-check"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value" id="active-now">18</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 5% from yesterday
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Average Focus</div>
+                                    <div class="card-icon warning">
+                                        <i class="fas fa-brain"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">78%</div>
+                                <div class="card-change negative">
+                                    <i class="fas fa-arrow-down"></i> 3% from last week
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Productivity Score</div>
+                                    <div class="card-icon danger">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">82</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 7% from last week
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">Employee Status</h2>
+                                <div class="table-actions">
+                                    <div class="search-box">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" placeholder="Search employees...">
+                                    </div>
+                                    <button class="btn btn-primary" id="refresh-activity">
+                                        <i class="fas fa-sync-alt"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                <table id="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Position</th>
+                            <th>Age</th>
+                            <th>Status</th>
+                            <th>Active Time</th>
+                            <th>Focus</th>
+                            <th>Breaks</th>
+                            <th>Tasks</th>
+                            <th>Performance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                                <tbody>
+                                    <!-- Employee rows will be inserted here by JavaScript -->
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <div class="pagination-info" id="page-info">Page 1 / 1</div>
+                                <div class="pagination-controls">
+                                    <button class="page-btn" id="prev-page">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button class="page-btn active">1</button>
+                                    <button class="page-btn" id="next-page">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                                <div class="per-page-selector">
+                                    <select id="per-page" class="form-input" style="width: auto;">
+                                        <option value="10">10 per page</option>
+                                        <option value="25">25 per page</option>
+                                        <option value="50">50 per page</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="export-section">
+                            <div class="export-header">
+                                <h2 class="export-title">Export Data</h2>
+                            </div>
+                            <div class="export-form">
+                                <div class="form-group">
+                                    <label class="form-label" for="export-start">Start Date</label>
+                                    <input type="date" id="export-start" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="export-end">End Date</label>
+                                    <input type="date" id="export-end" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="selected-user">Selected User</label>
+                                    <input type="text" id="selected-user" class="form-input" readonly placeholder="No user selected">
+                                </div>
+                                <button class="btn btn-success" id="export-csv" disabled>
+                                    <i class="fas fa-download"></i> Export CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="activity-feed">
+                            <div class="activity-header">
+                                <h2 class="activity-title">Recent Activity</h2>
+                                <button class="btn btn-secondary btn-sm" id="refresh-activity-feed">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <div class="activity-list" id="recent-activity-list">
+                                <!-- Activity items will be inserted here by JavaScript -->
+                            </div>
+                        </div>
+                    `;
+                case 'Employees':
+                    return `
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">Employee Management</h2>
+                                <div class="table-actions">
+                                    <div class="search-box">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" placeholder="Search employees...">
+                                    </div>
+                                    <button class="btn btn-success" id="add-employee">
+                                        <i class="fas fa-plus"></i> Add Employee
+                                    </button>
+                                </div>
+                            </div>
+                            <table id="employees-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Department</th>
+                                        <th>Position</th>
+                                        <th>Status</th>
+                                        <th>Tasks</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Employee rows will be inserted here by JavaScript -->
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <div class="pagination-info" id="page-info">Page 1 / 1</div>
+                                <div class="pagination-controls">
+                                    <button class="page-btn" id="prev-page">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button class="page-btn active">1</button>
+                                    <button class="page-btn" id="next-page">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                                <div class="per-page-selector">
+                                    <select id="per-page" class="form-input" style="width: auto;">
+                                        <option value="10">10 per page</option>
+                                        <option value="25">25 per page</option>
+                                        <option value="50">50 per page</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add Employee Modal -->
+                        <div class="modal" id="add-employee-modal">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h2 class="modal-title">Add New Employee</h2>
+                                    <button class="modal-close" id="close-add-modal">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <form id="add-employee-form">
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-name">Name *</label>
+                                            <input type="text" id="emp-name" class="form-input" required>
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-email">Email *</label>
+                                            <input type="email" id="emp-email" class="form-input" required>
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-password">Password *</label>
+                                            <input type="password" id="emp-password" class="form-input" required minlength="6">
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-department">Department</label>
+                                            <select id="emp-department" class="form-input">
+                                                <option value="">Select Department</option>
+                                                <option value="Engineering">Engineering</option>
+                                                <option value="Marketing">Marketing</option>
+                                                <option value="Sales">Sales</option>
+                                                <option value="HR">HR</option>
+                                                <option value="Finance">Finance</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-position">Position</label>
+                                            <input type="text" id="emp-position" class="form-input">
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                                            <label class="form-label" for="emp-age">Age</label>
+                                            <input type="number" id="emp-age" class="form-input" min="18" max="100">
+                                        </div>
+                                        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                                            <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
+                                            <button type="submit" class="btn btn-success">Add Employee</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                case 'Analytics':
+                    return `
+                        <div class="dashboard-cards">
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Total Sessions</div>
+                                    <div class="card-icon primary">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">156</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 8% from last week
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Avg Session Time</div>
+                                    <div class="card-icon success">
+                                        <i class="fas fa-hourglass-half"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">4.2h</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 15% from last week
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Productivity Trend</div>
+                                    <div class="card-icon warning">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">+12%</div>
+                                <div class="card-change positive">
+                                    <i class="fas fa-arrow-up"></i> 5% from last month
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">Break Frequency</div>
+                                    <div class="card-icon danger">
+                                        <i class="fas fa-coffee"></i>
+                                    </div>
+                                </div>
+                                <div class="card-value">3.5</div>
+                                <div class="card-change negative">
+                                    <i class="fas fa-arrow-down"></i> 2% from last week
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height: 400px; margin-bottom: 2rem;">
+                            <canvas id="analytics-chart"></canvas>
+                        </div>
+                        <div id="employees-grid" class="employees-grid"></div>
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">Department Analytics</h2>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Employees</th>
+                                        <th>Avg Focus</th>
+                                        <th>Avg Productivity</th>
+                                        <th>Total Hours</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Engineering</td>
+                                        <td>8</td>
+                                        <td>85%</td>
+                                        <td>88</td>
+                                        <td>320h</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Marketing</td>
+                                        <td>5</td>
+                                        <td>78%</td>
+                                        <td>82</td>
+                                        <td>180h</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Sales</td>
+                                        <td>6</td>
+                                        <td>72%</td>
+                                        <td>79</td>
+                                        <td>240h</td>
+                                    </tr>
+                                    <tr>
+                                        <td>HR</td>
+                                        <td>3</td>
+                                        <td>90%</td>
+                                        <td>91</td>
+                                        <td>120h</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Finance</td>
+                                        <td>4</td>
+                                        <td>82%</td>
+                                        <td>85</td>
+                                        <td>160h</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                    `;
+                case 'Schedule':
+                    return `
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">Employee Schedule</h2>
+                                <div class="table-actions">
+                                    <button class="btn btn-primary" id="add-schedule">
+                                        <i class="fas fa-plus"></i> Add Schedule
+                                    </button>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="card-title">Today's Schedule</div>
+                                        <div class="card-icon primary">
+                                            <i class="fas fa-calendar-day"></i>
+                                        </div>
+                                    </div>
+                                    <div style="padding: 1rem;">
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>John Doe</strong><br>
+                                            <small>9:00 AM - 5:00 PM</small>
+                                        </div>
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>Jane Smith</strong><br>
+                                            <small>10:00 AM - 6:00 PM</small>
+                                        </div>
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>Robert Johnson</strong><br>
+                                            <small>8:00 AM - 4:00 PM</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="card-title">This Week</div>
+                                        <div class="card-icon success">
+                                            <i class="fas fa-calendar-week"></i>
+                                        </div>
+                                    </div>
+                                    <div style="padding: 1rem;">
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>Team Meeting</strong><br>
+                                            <small>Monday, 2:00 PM</small>
+                                        </div>
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>Project Review</strong><br>
+                                            <small>Wednesday, 11:00 AM</small>
+                                        </div>
+                                        <div style="margin-bottom: 1rem;">
+                                            <strong>Training Session</strong><br>
+                                            <small>Friday, 3:00 PM</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                case 'Reports':
+                    return `
+                        <div class="export-section">
+                            <div class="export-header">
+                                <h2 class="export-title">Generate Reports</h2>
+                            </div>
+                            <div class="export-form">
+                                <div class="form-group">
+                                    <label class="form-label" for="report-type">Report Type</label>
+                                    <select id="report-type" class="form-input">
+                                        <option value="activity">Activity Report</option>
+                                        <option value="productivity">Productivity Report</option>
+                                        <option value="attendance">Attendance Report</option>
+                                        <option value="performance">Performance Report</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="report-start">Start Date</label>
+                                    <input type="date" id="report-start" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="report-end">End Date</label>
+                                    <input type="date" id="report-end" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="report-department">Department</label>
+                                    <select id="report-department" class="form-input">
+                                        <option value="all">All Departments</option>
+                                        <option value="engineering">Engineering</option>
+                                        <option value="marketing">Marketing</option>
+                                        <option value="sales">Sales</option>
+                                        <option value="hr">HR</option>
+                                        <option value="finance">Finance</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-success" id="generate-report">
+                                    <i class="fas fa-file-pdf"></i> Generate Report
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">Recent Reports</h2>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Report Name</th>
+                                        <th>Type</th>
+                                        <th>Generated</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Weekly Activity Report</td>
+                                        <td>Activity</td>
+                                        <td>2023-10-15</td>
+                                        <td>
+                                            <button class="btn btn-secondary btn-sm">Download</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Monthly Productivity Report</td>
+                                        <td>Productivity</td>
+                                        <td>2023-10-01</td>
+                                        <td>
+                                            <button class="btn btn-secondary btn-sm">Download</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Attendance Summary</td>
+                                        <td>Attendance</td>
+                                        <td>2023-09-30</td>
+                                        <td>
+                                            <button class="btn btn-secondary btn-sm">Download</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                case 'Settings':
+                    return `
+                        <div class="table-container">
+                            <div class="table-header">
+                                <h2 class="table-title">System Settings</h2>
+                            </div>
+                            <div style="padding: 1.5rem;">
+                                <div class="form-group" style="margin-bottom: 1.5rem;">
+                                    <label class="form-label">Company Name</label>
+                                    <input type="text" class="form-input" value="Employee Monitoring System" readonly>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 1.5rem;">
+                                    <label class="form-label">Admin Email</label>
+                                    <input type="email" class="form-input" value="admin@company.com" readonly>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 1.5rem;">
+                                    <label class="form-label">Tracking Interval (seconds)</label>
+                                    <input type="number" class="form-input" value="5" readonly>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 1.5rem;">
+                                    <label class="form-label">Auto Logout (minutes)</label>
+                                    <input type="number" class="form-input" value="60" readonly>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 1.5rem;">
+                                    <label class="form-label">Notifications</label>
+                                    <div style="display: flex; gap: 1rem;">
+                                        <label><input type="checkbox" checked readonly> Email Alerts</label>
+                                        <label><input type="checkbox" checked readonly> Push Notifications</label>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary" disabled>Save Settings</button>
+                            </div>
+                        </div>
+                    `;
+                default:
+                    return '<h2>Section not found</h2>';
+            }
+        }
+
+        // Load employees for admin view
+        async function loadEmployeesForAdmin() {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch('/api/admin/users?page=1&limit=50', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (res.status === 200) {
+                    const body = await res.json();
+                    const users = body.users || body;
+                    const tbody = document.querySelector('#employees-table tbody');
+                    tbody.innerHTML = '';
+                    users.forEach(u => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${u.name}</td>
+                            <td>${u.email}</td>
+                            <td>${u.department || ''}</td>
+                            <td>${u.position || ''}</td>
+                            <td><span class="status status-${u.currentStatus.toLowerCase()}">${u.currentStatus}</span></td>
+                            <td>
+                                <button class="btn btn-primary btn-sm edit-btn">Edit</button>
+                                <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+                            </td>
+                        `;
+                        // Add event listeners to the buttons
+                        row.querySelector('.edit-btn').onclick = () => { showEditModal(u._id); };
+                        row.querySelector('.delete-btn').onclick = () => { deleteUser(u._id); };
+                        tbody.appendChild(row);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading employees:', error);
+            }
+        }
+
+        // Function to open employee details in a popup
+        function openEmployeeDetails(userId) {
+            const popup = window.open(
+                `/employee-details.html?userId=${userId}`,
+                'employeeDetails',
+                'width=1200,height=800,scrollbars=yes,resizable=yes'
+            );
+            if (popup) {
+                popup.focus();
+            } else {
+                alert('Popup blocked. Please allow popups for this site.');
+            }
+        }
+
+        // Load employees for analytics view
+        async function loadEmployeesForAnalytics() {
+            const token = localStorage.getItem('token');
+            try {
+                // Fetch analytics summary for the cards
+                const analyticsRes = await fetch('/api/admin/analytics/summary', { headers: { 'Authorization': 'Bearer ' + token } });
+                if (analyticsRes.status === 200) {
+                    const analytics = await analyticsRes.json();
+                    updateAnalyticsCards(analytics);
+                }
+
+                // Fetch users summary for analytics data
+                const summaryRes = await fetch('/api/admin/users/summary', { headers: { 'Authorization': 'Bearer ' + token } });
+                let usersSummary = [];
+                if (summaryRes.status === 200) {
+                    usersSummary = await summaryRes.json();
+                }
+
+                // Fetch users list for additional details
+                const usersRes = await fetch('/api/admin/users?page=1&limit=50', { headers: { 'Authorization': 'Bearer ' + token } });
+                let users = [];
+                if (usersRes.status === 200) {
+                    const body = await usersRes.json();
+                    users = body.users || body;
+                }
+
+                // Render analytics chart
+                renderAnalyticsChart(usersSummary);
+
+                // Populate employees grid
+                const grid = document.getElementById('employees-grid');
+                if (grid) {
+                    grid.innerHTML = '';
+                    users.forEach(u => {
+                        const summary = usersSummary.find(s => s.userId === u._id) || {};
+                        const card = document.createElement('div');
+                        card.className = 'employee-card';
+                        card.innerHTML = `
+                            <div class="employee-header">
+                                <div class="employee-avatar">${u.name.charAt(0).toUpperCase()}</div>
+                                <div class="employee-info">
+                                    <h3>${u.name}</h3>
+                                    <p>${u.department || 'No Department'} • ${u.position || 'No Position'}</p>
+                                </div>
+                            </div>
+                            <div class="employee-stats">
+                                <div class="stat-item">
+                                    <div class="stat-value">${summary.focus || 0}%</div>
+                                    <div class="stat-label">Focus</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${formatSeconds(summary.activeSeconds || 0)}</div>
+                                    <div class="stat-label">Active Time</div>
+                                </div>
+                            </div>
+                            <div class="employee-actions">
+                                <button class="btn btn-primary btn-sm" onclick="openEmployeeDetails('${u._id}')">View</button>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+
+                // Populate employees analytics table
+                const tableBody = document.getElementById('analytics-employees-table').querySelector('tbody');
+                if (tableBody) {
+                    tableBody.innerHTML = '';
+                    users.forEach(u => {
+                        const summary = usersSummary.find(s => s.userId === u._id) || {};
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${u.name}</td>
+                            <td>${u.department || '-'}</td>
+                            <td>${u.position || '-'}</td>
+                            <td>${summary.focus || 0}%</td>
+                            <td>${formatSeconds(summary.activeSeconds || 0)}</td>
+                            <td><button class="btn btn-primary btn-sm" onclick="openEmployeeDetails('${u._id}')">View</button></td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        // Update analytics cards with real-time data
+        function updateAnalyticsCards(data) {
+            // Update Total Sessions
+            const totalSessionsEl = document.querySelector('#analytics-chart').closest('.main-content').querySelector('.dashboard-cards .card:nth-child(1) .card-value');
+            if (totalSessionsEl) totalSessionsEl.textContent = data.totalSessions;
+
+            // Update Avg Session Time
+            const avgSessionTimeEl = document.querySelector('#analytics-chart').closest('.main-content').querySelector('.dashboard-cards .card:nth-child(2) .card-value');
+            if (avgSessionTimeEl) avgSessionTimeEl.textContent = formatSeconds(data.avgSessionTime);
+
+            // Update Productivity Trend
+            const productivityTrendEl = document.querySelector('#analytics-chart').closest('.main-content').querySelector('.dashboard-cards .card:nth-child(3) .card-value');
+            if (productivityTrendEl) productivityTrendEl.textContent = data.productivityTrend + '%';
+
+            // Update Break Frequency
+            const breakFrequencyEl = document.querySelector('#analytics-chart').closest('.main-content').querySelector('.dashboard-cards .card:nth-child(4) .card-value');
+            if (breakFrequencyEl) breakFrequencyEl.textContent = data.breakFrequency;
+        }
+
+        // Render analytics chart
+        function renderAnalyticsChart(usersSummary) {
+            const ctx = document.getElementById('analytics-chart');
+            if (!ctx) return;
+
+            // Prepare data for productivity chart (focus scores over time or by department)
+            const departments = {};
+            usersSummary.forEach(u => {
+                const dept = u.department || 'Other';
+                if (!departments[dept]) {
+                    departments[dept] = { totalFocus: 0, count: 0 };
+                }
+                departments[dept].totalFocus += u.focus || 0;
+                departments[dept].count += 1;
+            });
+
+            const labels = Object.keys(departments);
+            const data = labels.map(dept => Math.round(departments[dept].totalFocus / departments[dept].count));
+
+            if (window.analyticsChart) {
+                window.analyticsChart.destroy();
+            }
+
+            window.analyticsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Average Focus Score by Department',
+                        data: data,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(139, 92, 246, 0.8)',
+                            'rgba(236, 72, 153, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgb(59, 130, 246)',
+                            'rgb(16, 185, 129)',
+                            'rgb(245, 158, 11)',
+                            'rgb(239, 68, 68)',
+                            'rgb(139, 92, 246)',
+                            'rgb(236, 72, 153)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initial load
+        let dataLoaded = false;
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load real data instead of simulated
+            loadUsersOnce();
+            dataLoaded = true;
+
+            // Set up sidebar navigation
+            const menuItems = document.querySelectorAll('.sidebar-menu a');
+            menuItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const section = item.textContent.trim();
+                    switchSection(section);
+                });
+            });
+
+            // Set up logout
+            const logoutLink = Array.from(menuItems).find(item => item.textContent.trim() === 'Logout');
+            if (logoutLink) {
+                logoutLink.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    try {
+                        const token = localStorage.getItem('token');
+                        if (token) {
+                            // Call logout API to update server status
+                            await fetch('/api/auth/logout', {
+                                method: 'POST',
+                                headers: {
+                                    'Authorization': `Bearer ${token}`
+                                }
+                            });
+                        }
+                    } catch (error) {
+                        console.error('Error during logout:', error);
+                    } finally {
+                        // Always remove token and redirect, even if API call fails
+                        localStorage.removeItem('token');
+                        window.location.href = '/';
+                    }
+                });
+            }
+
+            // Add Employee functionality
+            document.addEventListener('click', (e) => {
+                if (e.target.id === 'add-employee') {
+                    document.getElementById('add-employee-modal').classList.add('active');
+                }
+                if (e.target.id === 'close-add-modal' || e.target.id === 'cancel-add') {
+                    document.getElementById('add-employee-modal').classList.remove('active');
+                }
+                if (e.target.id === 'add-employee-modal') {
+                    document.getElementById('add-employee-modal').classList.remove('active');
+                }
+            });
+
+            document.getElementById('add-employee-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('emp-name').value;
+                const email = document.getElementById('emp-email').value;
+                const password = document.getElementById('emp-password').value;
+                const department = document.getElementById('emp-department').value;
+                const position = document.getElementById('emp-position').value;
+                const age = document.getElementById('emp-age').value;
+
+                const token = localStorage.getItem('token');
+                try {
+                    const res = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify({ name, email, password, department, position, age })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        showToast('success', 'Employee Added', 'New employee has been successfully added.');
+                        document.getElementById('add-employee-modal').classList.remove('active');
+                        document.getElementById('add-employee-form').reset();
+                        // Refresh employees list if in Employees section
+                        if (currentSection === 'Employees') {
+                            loadEmployeesForAdmin();
+                        }
+                    } else {
+                        showToast('error', 'Error', data.message || 'Failed to add employee');
+                    }
+                } catch (error) {
+                    console.error('Add employee error:', error);
+                    showToast('error', 'Error', 'An error occurred while adding the employee');
+                }
+            });
+
+            // Show a welcome toast
+            setTimeout(() => {
+                showToast('success', 'Welcome to Admin Dashboard', 'All systems are operational.');
+            }, 500);
+        });
+
+        // Simulate real-time updates
+        setInterval(() => {
+            // Randomly update a user's status
+            const userIds = ['1', '2', '3', '4', '5'];
+            const randomUserId = userIds[Math.floor(Math.random() * userIds.length)];
+            const statuses = ['Online', 'Idle', 'Away', 'Offline'];
+            const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+            
+            const row = usersMap.get(randomUserId);
+            if (row) {
+                const statusEl = row.querySelector('.status');
+                statusEl.innerText = randomStatus;
+                statusEl.className = 'status';
+                
+                const statusLower = randomStatus.toLowerCase();
+                if (statusLower === 'online' || statusLower === 'active') {
+                    statusEl.classList.add('status-online');
+                } else if (statusLower === 'idle') {
+                    statusEl.classList.add('status-idle');
+                } else if (statusLower === 'away') {
+                    statusEl.classList.add('status-away');
+                } else {
+                    statusEl.classList.add('status-offline');
+                }
+                
+                // Add activity
+                const name = row.querySelector('.name').innerText;
+                const isActive = randomStatus === 'Online';
+                const isFaceDetected = randomStatus !== 'Away' && randomStatus !== 'Offline';
+                
+                addRecentActivityItem({
+                    userId: randomUserId,
+                    name: name,
+                    ping: {
+                        timestamp: new Date(),
+                        isActive: isActive,
+                        isFaceDetected: isFaceDetected,
+                        sessionId: 'S' + Math.floor(Math.random() * 10000)
+                    }
+                });
+            }
+        }, 10000); // Update every 10 seconds
+    </script>
+</body>
+</html>

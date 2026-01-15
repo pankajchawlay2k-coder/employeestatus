@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Analytics - Employee Monitoring System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --light-gray: #f3f4f6;
+            --white: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f9fafb;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            background: var(--white);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .back-btn {
+            background: var(--light-gray);
+            color: var(--dark);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .back-btn:hover {
+            background: #e5e7eb;
+        }
+
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        .user-card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .user-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.5rem;
+        }
+
+        .user-info h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .user-info p {
+            margin: 0.25rem 0 0 0;
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .user-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: var(--gray);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-value {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            height: 250px;
+            margin-bottom: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+        }
+
+        .error {
+            text-align: center;
+            padding: 2rem;
+            color: var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .users-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .user-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> User Analytics</h1>
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> Back to Admin
+            </button>
+        </div>
+
+        <div id="users-container">
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading user analytics...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = new Map();
+
+        async function loadUserAnalytics() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+
+            try {
+                // Fetch users summary
+                const summaryRes = await fetch('/api/admin/users/summary', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!summaryRes.ok) {
+                    throw new Error('Failed to load user summary');
+                }
+
+                const usersSummary = await summaryRes.json();
+
+                // Fetch full user details
+                const usersRes = await fetch('/api/admin/users?page=1&limit=100', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                let users = [];
+                if (usersRes.ok) {
+                    const usersData = await usersRes.json();
+                    users = usersData.users || usersData;
+                }
+
+                // Create user map for quick lookup
+                const userMap = new Map(users.map(u => [u._id.toString(), u]));
+
+                // Render users
+                renderUsers(usersSummary, userMap);
+
+            } catch (error) {
+                console.error('Error loading user analytics:', error);
+                document.getElementById('users-container').innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Failed to load user analytics. Please try again.
+                    </div>
+                `;
+            }
+        }
+
+        function renderUsers(usersSummary, userMap) {
+            const container = document.getElementById('users-container');
+
+            if (usersSummary.length === 0) {
+                container.innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-info-circle"></i>
+                        No users found.
+                    </div>
+                `;
+                return;
+            }
+
+            const html = `
+                <div class="users-grid">
+                    ${usersSummary.map(user => {
+                        const fullUser = userMap.get(user.userId.toString()) || {};
+                        return `
+                            <div class="user-card">
+                                <div class="user-header">
+                                    <div class="user-avatar">${(fullUser.name || user.name || 'U').charAt(0).toUpperCase()}</div>
+                                    <div class="user-info">
+                                        <h3>${fullUser.name || user.name || 'Unknown User'}</h3>
+                                        <p>${fullUser.department || user.department || 'No Department'} • ${fullUser.position || user.position || 'No Position'}</p>
+                                    </div>
+                                </div>
+
+                                <div class="user-details">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Email</span>
+                                        <span class="detail-value">${fullUser.email || 'N/A'}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Age</span>
+                                        <span class="detail-value">${fullUser.age || 'N/A'}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Status</span>
+                                        <span class="detail-value">${user.status || 'Offline'}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Active Time</span>
+                                        <span class="detail-value">${formatSeconds(user.activeSeconds || 0)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Focus Score</span>
+                                        <span class="detail-value">${user.focus || 0}%</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Breaks</span>
+                                        <span class="detail-value">${user.breaks || 0}</span>
+                                    </div>
+                                </div>
+
+                                <div class="chart-container">
+                                    <canvas id="chart-${user.userId}"></canvas>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // Render charts for each user
+            usersSummary.forEach(user => {
+                renderUserChart(user.userId);
+            });
+        }
+
+        async function renderUserChart(userId) {
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`/api/admin/activity/${userId}/summary`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!res.ok) return;
+
+                const data = await res.json();
+                const ctx = document.getElementById(`chart-${userId}`);
+
+                if (charts.has(userId)) {
+                    charts.get(userId).destroy();
+                }
+
+                const chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels || [],
+                        datasets: [{
+                            label: 'Active Minutes',
+                            data: data.activeMinutes || [],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16,185,129,0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + ' min';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                charts.set(userId, chart);
+
+            } catch (error) {
+                console.error(`Error rendering chart for user ${userId}:`, error);
+            }
+        }
+
+        function formatSeconds(seconds) {
+            if (!seconds) return '0s';
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) return `${hours}h ${minutes}m`;
+            if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+            return `${seconds}s`;
+        }
+
+        function goBack() {
+            window.location.href = '/admin.html';
+        }
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', loadUserAnalytics);
+    </script>
+</body>
+</html>
